@@ -2,10 +2,12 @@
 
 SIMULATION: the points are random locations around London from a seeded generator, standing in
 for shops or drivers. Distances are real great-circle distances. Output is the same on every run.
+Pass --seed N to see a different run, such as `python demo.py --seed 7`.
 """
 
 from __future__ import annotations
 
+import argparse
 import os
 import random
 
@@ -16,6 +18,7 @@ POINTS = 50_000
 QUERIES = 20
 RADIUS_KM = 0.5
 PRECISION = 6
+SEED = 42  # the run shown in the README; --seed N picks another
 
 
 def cell_size_km(geohash: str) -> tuple[float, float]:
@@ -25,7 +28,7 @@ def cell_size_km(geohash: str) -> tuple[float, float]:
     return width, height
 
 
-def main() -> None:
+def main(seed: int = SEED) -> None:
     print("SIMULATION: random points around London stand in for shops; distances are real")
     print()
 
@@ -45,7 +48,7 @@ def main() -> None:
           f"shared prefix: {shared} characters")
     print()
 
-    rng = random.Random(42)
+    rng = random.Random(seed)
     index = GeoIndex(PRECISION)
     points = []
     for n in range(POINTS):
@@ -90,4 +93,7 @@ def main() -> None:
     print("        points can sit in different cells, even cells with no shared prefix.")
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Geohash nearby search vs checking every point.")
+    parser.add_argument("--seed", type=int, default=SEED,
+                        help=f"random seed for the points and searches (default {SEED})")
+    main(parser.parse_args().seed)

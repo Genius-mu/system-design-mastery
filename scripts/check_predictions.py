@@ -26,9 +26,12 @@ PREDICT_MARKER = "<!-- predict:"
 # Keep the marker on one line so a malformed marker cannot consume the next one.
 EXPERIMENT = re.compile(r"<!-- predict: ([^\n]+?) => ([^\n]+?) -->\s*```text\n(.*?)```", re.DOTALL)
 # Run the changed source as if it were demo.py itself, so its imports and paths still work.
-RUNNER = ("import sys; sys.path.insert(0, '.'); source = sys.stdin.read(); "
+# sys.argv becomes [path to demo.py], exactly as with `python demo.py`, so a demo that parses
+# its own arguments (such as --seed) doesn't mistake that path for an unknown argument.
+RUNNER = ("import sys; sys.argv = sys.argv[1:]; sys.path.insert(0, '.'); "
+          "source = sys.stdin.read(); "
           "exec(compile(source, 'demo.py', 'exec'), "
-          "{'__name__': '__main__', '__file__': sys.argv[1]})")
+          "{'__name__': '__main__', '__file__': sys.argv[0]})")
 
 
 def run_changed_demo(folder: Path, old: str, new: str) -> str:

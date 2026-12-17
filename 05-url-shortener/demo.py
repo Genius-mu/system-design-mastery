@@ -1,11 +1,12 @@
 """Demo: shorten 1,000 URLs, attack the codes, then serve 20,000 clicks through a cache.
 
 SIMULATION: the "database" is a dict and the "attacker" is a loop. Output is the same on every
-run.
+run. Pass --seed N to see a different run, such as `python demo.py --seed 7`.
 """
 
 from __future__ import annotations
 
+import argparse
 import random
 
 from url_shortener import (ALPHABET, BASE, RandomCodes, SequentialCodes, URLShortener,
@@ -15,6 +16,7 @@ LINKS = 1000
 GUESSES = 10_000
 CLICKS = 20_000
 CODE_LENGTH = 7
+README_SEEDS = (42, 7)  # codes and attacker, then clicks: the run shown in the README
 
 
 def fill(shortener: URLShortener) -> list[str]:
@@ -33,7 +35,9 @@ def attack(shortener: URLShortener, guesses: list[str]) -> int:
     return hits
 
 
-def main() -> None:
+def main(seed: int | None = None) -> None:
+    # One number drives the whole run: --seed N seeds the codes with N and the clicks with N + 1.
+    code_seed, click_seed = README_SEEDS if seed is None else (seed, seed + 1)
     print("SIMULATION: an in-memory URL shortener, a pretend attacker, and simulated clicks")
     print()
 
@@ -47,7 +51,7 @@ def main() -> None:
 
     sequential = URLShortener(SequentialCodes())
     seq_codes = fill(sequential)
-    rng = random.Random(42)
+    rng = random.Random(code_seed)
     randomized = URLShortener(RandomCodes(CODE_LENGTH, rng))
     rand_codes = fill(randomized)
     print(f"[2/3] {LINKS:,} links shortened. An attacker who has seen ONE code tries "
@@ -67,7 +71,7 @@ def main() -> None:
 
     clicks_shortener = URLShortener(SequentialCodes(), cache_capacity=50)
     codes = fill(clicks_shortener)
-    click_rng = random.Random(7)
+    click_rng = random.Random(click_seed)
     weights = [1 / rank for rank in range(1, LINKS + 1)]  # a few links go viral
     for code in click_rng.choices(codes, weights=weights, k=CLICKS):
         clicks_shortener.resolve(code)
@@ -84,4 +88,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Sequential vs random short codes, and a cache.")
+    parser.add_argument("--seed", type=int,
+                        help="random seed for codes, guesses and clicks (default: the README run)")
+    main(parser.parse_args().seed)

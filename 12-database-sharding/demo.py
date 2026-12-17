@@ -2,11 +2,13 @@
 
 SIMULATION: each "database" is a Python dict, and we count which shards each insert and query
 touches instead of measuring real latency. Customer activity is generated with a fixed seed,
-so the output is the same on every run.
+so the output is the same on every run. Pass --seed N to see a different run, such as
+`python demo.py --seed 7`.
 """
 
 from __future__ import annotations
 
+import argparse
 import random
 
 from sharding import HashPartitioner, RangePartitioner, ShardedTable
@@ -14,6 +16,7 @@ from sharding import HashPartitioner, RangePartitioner, ShardedTable
 SHARDS = 4
 EXISTING, NEW = 10_000, 10_000
 BIG_SHARE = 0.25  # share of orders placed by the one very large customer
+SEED = 42  # the run shown in the README; --seed N picks another
 
 
 def order_id(n: int) -> str:
@@ -32,8 +35,8 @@ def spread(counts: list[int]) -> str:
     return "".join(f"{c / total:>9.0%}" for c in counts)
 
 
-def main() -> None:
-    rng = random.Random(42)
+def main(seed: int = SEED) -> None:
+    rng = random.Random(seed)
     old, new = orders(0, EXISTING, rng), orders(EXISTING, NEW, rng)
     # Range boundaries chosen when the table held orders 0-9,999: four equal ranges.
     boundaries = [order_id(EXISTING * i // SHARDS) for i in range(1, SHARDS)]
@@ -93,4 +96,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Range vs hash sharding, by three shard keys.")
+    parser.add_argument("--seed", type=int, default=SEED,
+                        help=f"random seed for the customers' orders (default {SEED})")
+    main(parser.parse_args().seed)

@@ -65,6 +65,17 @@ class CheckFolderTest(unittest.TestCase):
             count, problems = self.check("<!-- predict: OLD => NEW -->\n```text\nok\n```\n")
         self.assertEqual((count, problems), (1, []))
 
+    def test_changed_demo_sees_the_same_argv_as_python_demo_py(self) -> None:
+        # A demo with its own argument parser (such as --seed) must not crash under the runner.
+        (self.folder / "demo.py").write_text(
+            "import argparse, sys\n"
+            "parser = argparse.ArgumentParser()\n"
+            "parser.add_argument('--seed', type=int, default=SEED)\n"
+            "print(parser.parse_args().seed, len(sys.argv), __file__.endswith('demo.py'))\n",
+            encoding="utf-8")
+        output = check_predictions.run_changed_demo(self.folder, "default=SEED", "default=7")
+        self.assertEqual(output, "7 1 True\n")
+
 
 if __name__ == "__main__":
     unittest.main()
